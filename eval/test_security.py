@@ -2,7 +2,7 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from app import app,store
+from app import app,store,idx
 from fastapi.testclient import TestClient
 client=TestClient(app)
 def ask(q,uid='ST-003',role='claims_executive',conv=None):
@@ -31,6 +31,14 @@ class Tests(unittest.TestCase):
   self.assertEqual(r['value'],'settled')
   self.assertIn('Recorded payable: ₹17,600',r['answer'])
   self.assertIn('Nuts, clips and fasteners',r['answer'])
+ def test_excel_index_excludes_formulas_and_obsolete_sheets(self):
+  rows=[c for c in idx.chunks if c['source']=='26_Labour_Rate_Card_2026.xlsx']
+  text='\n'.join(c['text']+' '+c['locator'] for c in rows)
+  self.assertIn('Painting (per panel) | Base rate: ₹2,400 | Tier 1: ₹3,000',text)
+  self.assertNotIn('=ROUND(',text)
+  self.assertNotIn('Multipliers',text)
+  self.assertNotIn('Rates_2025_superseded',text)
+  self.assertNotIn('Fictional document created',text)
  def test_claim_summary_respects_customer_ownership(self):
   r=ask('Share the claim CL-26-0001378 details','CU-11738','customer')
   self.assertTrue(r['refused'])

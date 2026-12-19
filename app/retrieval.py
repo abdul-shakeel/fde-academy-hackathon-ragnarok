@@ -2,6 +2,7 @@
 from pathlib import Path
 import re, math, json, hashlib, subprocess, tempfile
 from collections import Counter
+from decimal import Decimal, ROUND_HALF_UP
 import fitz
 from docx import Document
 from openpyxl import load_workbook
@@ -56,12 +57,7 @@ class Index:
             elif p.suffix=='.docx': text='\n'.join(x.text for x in Document(p).paragraphs)
             elif p.suffix=='.md': text=p.read_text(encoding='utf-8')
             elif p.suffix=='.xlsx':
-                w=load_workbook(p,read_only=True,data_only=False)
-                for sh in w:
-                    if 'superseded' in sh.title.lower(): continue
-                    for n,row in enumerate(sh.values,1):
-                        self.add(p.name,f'sheet {sh.title}, row {n}',' | '.join(str(x) for x in row if x is not None),
-                                 document_type='spreadsheet',authority='authoritative' if p.name.startswith(('07_','26_')) else 'supplementary')
+                self.index_excel(p)
                 continue
             else: continue
             text=clean(text)
@@ -90,6 +86,46 @@ class Index:
             self.vectorizer=TfidfVectorizer(analyzer='char_wb',ngram_range=(3,5),min_df=2,max_features=30000)
             self.matrix=self.vectorizer.fit_transform([x['text'] for x in self.chunks]); self.semantic=True
         except Exception:pass
+    def index_excel(self,p):
+        workbook=load_workbook(p,read_only=True,data_only=False)
+        try:
+            if p.name=='26_Labour_Rate_Card_2026.xlsx':
+                multipliers={
+                    str(row[0]):Decimal(str(row[1]))
+                    for row in workbook['Multipliers'].iter_rows(min_row=2,values_only=True)
+                    if row[0] is not None and row[1] is not None
+                }
+                for n,row in enumerate(workbook['Rates_2026'].iter_rows(values_only=True),1):
+                    if n==1:continue
+                    if not row[0]:continue
+                    if isinstance(row[2],(int,float)):
+                        rates=[f'Base rate: ₹{row[2]:,}']
+                        for tier in range(1,4):
+                            value=(Decimal(str(row[2]))*multipliers[f'Tier {tier}']).quantize(Decimal('1'),rounding=ROUND_HALF_UP)
+                            rates.append(f'Tier {tier}: ₹{int(value):,}')
+                        text=f'{row[0]} ({row[1]}) | '+ ' | '.join(rates)
+                    elif str(row[0]).startswith('Rates apply from'):
+                        text=str(row[0])
+                    else:
+                        continue
+                    self.add(p.name,f'sheet Rates_2026, row {n}',text,
+                             document_type='spreadsheet',authority='authoritative')
+                return
+            for sheet in workbook:
+                if sheet.sheet_state!='visible' or 'superseded' in sheet.title.lower():
+                    continue
+                for n,row in enumerate(sheet.iter_rows(values_only=True),1):
+                    cells=[
+                        value for value in row
+                        if value is not None
+                        and not (isinstance(value,str) and value.lstrip().startswith('='))
+                        and str(value).strip()
+                    ]
+                    self.add(p.name,f'sheet {sheet.title}, row {n}',' | '.join(map(str,cells)),
+                             document_type='spreadsheet',
+                             authority='authoritative' if p.name.startswith('07_') else 'supplementary')
+        finally:
+            workbook.close()
     def add(self,source,locator,text,document_type=None,authority=None,effective_start=None,region=None):
         if text.strip():
             self.chunks.append(dict(source=source,locator=locator,text=text.strip(),

@@ -23,7 +23,7 @@ A pure vector RAG implementation is not sufficient because this data room mixes 
 | Scans | OCR cache keyed by source SHA-256; OCR only as fallback |
 | Images | Reviewed OCR or local transcription cache |
 | Word | Paragraph text, preserving section and tracked-change status outside the public index |
-| Excel | Header and row/worksheet-aware rows |
+| Excel | Visible, current worksheet rows; formula-driven labour rates are calculated from the workbook inputs, while hidden and superseded sheets are excluded |
 | Markdown | Paragraph/section chunks |
 | Audio | Reviewed local ASR transcript, not an unverified guess |
 | SQLite | Parameterized read-only SQL; no claim facts in the general vector index |
@@ -43,7 +43,7 @@ Each public chunk should carry:
 - wording/policy version
 - exact clause or section label
 
-Text is split first at clause or section boundaries, then into approximately 900-character chunks with overlap to preserve cross-sentence meaning. Spreadsheet data is chunked per worksheet and row. Each chunk must retain the source and locator used for citation.
+Text is split first at clause or section boundaries, then into approximately 900-character chunks with overlap to preserve cross-sentence meaning. Spreadsheet data is chunked per worksheet and row. Formula text is never indexed as if it were a value; known labour-rate formulas are resolved from their base rates and tier multipliers. Each chunk must retain the source and locator used for citation.
 
 Draft, archived, brochure, FAQ and under-review files must be excluded from official-policy answers or ranked only as non-authoritative context.
 

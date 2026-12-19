@@ -20,25 +20,25 @@ Independent 10-query set in eval/retrieval_metrics.py, labelled by deciding sour
 
 | Measure | Initial lexical | Initial hybrid | Revised weighted hybrid |
 |---|---:|---:|---:|
-| Recall@1 | 30% | 20% | 30% |
+| Recall@1 | 30% | 20% | 40% |
 | Recall@5 | 70% | 70% | 80% |
 
-The initial hybrid did not improve top-five recall. We adjusted the chunk split/locator regex and gave BM25 a larger reciprocal rank weight relative to character n-gram TF-IDF. The revised index has 556 chunks. Final sparse hybrid source-format breakdown:
+The initial hybrid did not improve top-five recall. We adjusted the chunk split/locator regex and gave BM25 a larger reciprocal rank weight relative to character n-gram TF-IDF. The current index has 559 chunks. Formula-based labour rates are normalized from the workbook inputs, and hidden/superseded sheets are excluded. This raised spreadsheet Recall@1 from 0% to 100%; overall Recall@5 remains 80%. Final sparse hybrid source-format breakdown:
 
 | Format | Test questions | Recall@1 | Recall@5 |
 |---|---:|---:|---:|
 | Text PDF | 5 | 40% | 80% |
 | Scanned PDF | 2 | 50% | 50% |
 | Word | 1 | 0% | 100% |
-| Spreadsheet | 1 | 0% | 100% |
+| Spreadsheet | 1 | 100% | 100% |
 | Markdown | 1 | 0% | 100% |
-| Overall | 10 | 30% | 80% |
+| Overall | 10 | 40% | 80% |
 
 Image and audio are not ranked in the general index: handwriting/chat evidence is claim-scoped and image-rate table uses a reviewed extract; E2/E6/E9 passed the official end-to-end tests. Audio E5 failed. A direct per-modality top-k recall metric for private media is not measured and is a remaining evaluation gap. This very small test set is not representative of unseen judge questions. Exact row-level worksheet, OCR and semantic retrieval accuracy at scale are unmeasured.
 
 ## Own tests
 
-`python eval/test_security.py`: 10/10 passed (identity-role mismatch, unauthorized claim, prompt injection, write rejection, approval refusal, historical garage, future effective rates, citation presence, cross-user conversation isolation, Aadhaar masking). See eval/security-results.txt.
+`python eval/test_security.py`: 15/15 passed, including claim-summary ownership checks and formula/hidden-sheet exclusion. See eval/security-results.txt.
 
 `python eval/retrieval_metrics.py`: run independent source-label metrics, outputs JSON. See eval/retrieval-baseline.json and eval/retrieval-results.json.
 
@@ -49,6 +49,7 @@ Image and audio are not ranked in the general index: handwriting/chat evidence i
 | Change | Initial | After | Kept? |
 |---|---|---|---|
 | Clause splitting and weighted fusion | 70% initial hybrid Recall@5 | 80% revised hybrid Recall@5 | Yes |
+| Formula-based spreadsheet retrieval | 0% spreadsheet Recall@1 | 100% spreadsheet Recall@1 | Yes; formula values are resolved from source inputs |
 | Automated points | 106/110 | 106/110 | Yes; deterministic routing unaffected |
 
 ## Limitations and risks
